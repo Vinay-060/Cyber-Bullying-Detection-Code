@@ -49,9 +49,6 @@ app.log
 *.h5
 *.pkl
 
-# Dataset files (can be large)
-*_parsed_dataset.csv
-
 # OS
 .DS_Store
 Thumbs.db
@@ -63,6 +60,3 @@ static/uploads/*
 # Environment variables
 .env
 .env.local
-
-# Performance analysis images (optional - remove if you want to include them)
-*.png
