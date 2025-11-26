@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block title %}Create Post -Buddy Chat{% endblock %}
+
+{% block content %}
+<div class="form-container" style="max-width: 500px;">
+    <h2 style="text-align: center; margin-bottom: 24px; font-weight: 300;">Create New Post</h2>
+    
+    {% with messages = get_flashed_messages(category_filter=['error']) %}
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-danger">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+    
+    <form method="POST" enctype="multipart/form-data" id="post-form">
+        <div class="form-group">
+            <label for="content" style="font-size: 14px; font-weight: 600; margin-bottom: 8px; display: block;">
+                What's on your mind?
+            </label>
+            <textarea name="content" 
+                      id="content"
+                      class="form-control" 
+                      rows="4" 
+                      placeholder="Share your thoughts..."
+                      style="resize: vertical; min-height: 100px;"
+                      required>{{ request.form.content or '' }}</textarea>
+            <small style="font-size: 12px; color: #8e8e8e;">Maximum 2000 characters</small>
+        </div>
+        
+        <div class="form-group">
+            <label for="image" style="font-size: 14px; font-weight: 600; margin-bottom: 8px; display: block;">
+                Add Photo (Optional)
+            </label>
+            <input type="file" 
+                   name="image" 
+                   id="image"
+                   class="form-control"
+                   accept="image/*"
+                   style="padding: 8px;">
+            <small style="font-size: 12px; color: #8e8e8e;">
+                Supported formats: PNG, JPG, JPEG, GIF, WebP (Max 16MB)
+            </small>
+        </div>
+        
+        <!-- Image preview -->
+        <div id="image-preview" style="display: none; margin-bottom: 16px;">
+            <img id="preview-img" style="max-width: 100%; height: auto; border-radius: 8px; border: 1px solid #dbdbdb;">
+        </div>
+        
+        <div class="form-group">
+            <label for="video" style="font-size: 14px; font-weight: 600; margin-bottom: 8px; display: block;">
+                Add Video (Optional)
+            </label>
+            <input type="file" 
+                   name="video" 
+                   id="video"
+                   class="form-control"
+                   accept="video/*"
+                   style="padding: 8px;">
+            <small style="font-size: 12px; color: #8e8e8e;">
+                Supported formats: MP4, WebM, MOV, AVI, MKV (Max 16MB)
+            </small>
+        </div>
+        
+        <!-- Video preview -->
+        <div id="video-preview" style="display: none; margin-bottom: 16px;">
+            <video id="preview-video" controls style="max-width: 100%; height: auto; border-radius: 8px; border: 1px solid #dbdbdb;"></video>
+        </div>
+        
+        <button type="submit" class="btn btn-primary">Share Post</button>
+        
+        <div style="margin-top: 16px;">
+            <a href="{{ url_for('feed') }}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+
+<script>
+// Image preview functionality
+document.getElementById('image').addEventListener('change', function(event) {
+    const file = event.target.files[0];
+    const preview = document.getElementById('image-preview');
+    const previewImg = document.getElementById('preview-img');
+    const videoInput = document.getElementById('video');
+    
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            previewImg.src = e.target.result;
+            preview.style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+        
+        // Clear video if image is selected
+        videoInput.value = '';
+        document.getElementById('video-preview').style.display = 'none';
+    } else {
+        preview.style.display = 'none';
+    }
+});
+
+// Video preview functionality
+document.getElementById('video').addEventListener('change', function(event) {
+    const file = event.target.files[0];
+    const preview = document.getElementById('video-preview');
+    const previewVideo = document.getElementById('preview-video');
+    const imageInput = document.getElementById('image');
+    
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            previewVideo.src = e.target.result;
+            preview.style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+        
+        // Clear image if video is selected
+        imageInput.value = '';
+        document.getElementById('image-preview').style.display = 'none';
+    } else {
+        preview.style.display = 'none';
+    }
+});
+
+// Character counter
+document.getElementById('content').addEventListener('input', function() {
+    const maxLength = 2000;
+    const currentLength = this.value.length;
+    const remaining = maxLength - currentLength;
+    
+    // Find or create character counter
+    let counter = document.getElementById('char-counter');
+    if (!counter) {
+        counter = document.createElement('small');
+        counter.id = 'char-counter';
+        counter.style.fontSize = '12px';
+        counter.style.color = '#8e8e8e';
+        counter.style.float = 'right';
+        this.parentNode.appendChild(counter);
+    }
+    
+    counter.textContent = `${currentLength}/${maxLength}`;
+    
+    if (remaining < 100) {
+        counter.style.color = '#ed4956';
+    } else {
+        counter.style.color = '#8e8e8e';
+    }
+});
+</script>
+{% endblock %}

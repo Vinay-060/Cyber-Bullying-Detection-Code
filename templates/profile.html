@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+
+{% block title %}{{ user.username }} - Profile{% endblock %}
+
+{% block content %}
+<div class="profile-header">
+    <div class="profile-avatar">
+        {{ user.username[0].upper() }}
+    </div>
+    
+    <div class="profile-info">
+        <h1>{{ user.username }}</h1>
+        
+        <div class="profile-stats">
+            <div class="stat">
+                <span class="stat-number">{{ post_count }}</span> posts
+            </div>
+            <div class="stat">
+                <a href="{{ url_for('followers_list', username=user.username) }}" style="text-decoration: none; color: inherit;">
+                    <span class="stat-number">{{ user.get_followers_count() }}</span> followers
+                </a>
+            </div>
+            <div class="stat">
+                <a href="{{ url_for('following_list', username=user.username) }}" style="text-decoration: none; color: inherit;">
+                    <span class="stat-number">{{ user.get_following_count() }}</span> following
+                </a>
+            </div>
+        </div>
+        
+        <div class="reputation-display">
+            Reputation: {{ "%.1f"|format(user.reputation_score) }}/50.0
+        </div>
+        
+        {% if is_own_profile %}
+            <div style="margin-top: 16px;">
+                <a href="{{ url_for('edit_profile') }}" class="btn btn-secondary">Edit Profile</a>
+                <a href="{{ url_for('change_password') }}" class="btn btn-secondary" style="margin-left: 8px;">Change Password</a>
+                <a href="{{ url_for('discover_users') }}" class="btn btn-primary" style="margin-left: 8px;">Discover Users</a>
+            </div>
+        {% elif current_user.is_authenticated %}
+            <div style="margin-top: 16px;">
+                <button id="follow-btn" 
+                        data-username="{{ user.username }}"
+                        class="btn {% if current_user.is_following(user) %}btn-secondary{% else %}btn-primary{% endif %}"
+                        style="min-width: 120px;">
+                    {% if current_user.is_following(user) %}
+                        Following
+                    {% else %}
+                        Follow
+                    {% endif %}
+                </button>
+            </div>
+        {% endif %}
+        
+        <div style="margin-top: 16px; font-size: 14px; color: #8e8e8e;">
+            Member since {{ user.created_at.strftime('%B %Y') }}
+        </div>
+    </div>
+</div>
+
+{% if posts %}
+    <div class="profile-posts">
+        <h3 style="margin-bottom: 20px; font-weight: 600;">Posts</h3>
+        
+        {% for post in posts %}
+            <div class="post">
+                <div class="post-header">
+                    <a href="{{ url_for('profile', username=user.username) }}" class="post-author">
+                        {{ user.username }}
+                    </a>
+                    <span class="reputation-score">{{ "%.1f"|format(user.reputation_score) }}/50</span>
+                </div>
+                
+                {% if post.image_path %}
+                    <img src="{{ url_for('static', filename='uploads/' + post.image_path) }}" 
+                         alt="Post image" class="post-image">
+                {% endif %}
+                
+                <div class="post-content">
+                    <div class="post-text">{{ post.content }}</div>
+                    <div class="post-time">{{ post.created_at.strftime('%B %d, %Y') }}</div>
+                </div>
+                
+                <!-- Comments section -->
+                <div class="comments-section">
+                    {% set post_comments = post.comments %}
+                    {% if post_comments %}
+                        <div class="comments-list">
+                            {% for comment in post_comments %}
+                                <div class="comment">
+                                    <span class="comment-author">{{ comment.author.username }}</span>
+                                    {{ comment.content }}
+                                    {% if comment.sentiment == 'toxic' %}
+                                        <span style="color: #ed4956; font-size: 12px;">[Toxic]</span>
+                                    {% elif comment.sentiment == 'positive' %}
+                                        <span style="color: #00c851; font-size: 12px;">[Positive]</span>
+                                    {% endif %}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    
+                    {% if current_user.is_authenticated %}
+                        <form class="comment-form" data-post-id="{{ post.id }}">
+                            <input type="text" class="comment-input" placeholder="Add a comment..." required>
+                            <button type="submit" class="comment-submit">Post</button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div style="text-align: center; padding: 40px; color: #8e8e8e;">
+        <h3>No posts yet</h3>
+        {% if is_own_profile %}
+            <p>Share your first post!</p>
+            <a href="{{ url_for('create_post') }}" class="btn btn-primary" style="margin-top: 16px;">Create Post</a>
+        {% else %}
+            <p>{{ user.username }} hasn't shared any posts yet.</p>
+        {% endif %}
+    </div>
+{% endif %}
+
+{% if recent_comments and is_own_profile %}
+    <div style="margin-top: 40px;">
+        <h3 style="margin-bottom: 20px; font-weight: 600;">Recent Comments</h3>
+        <div style="background: white; border: 1px solid #dbdbdb; border-radius: 3px; padding: 16px;">
+            {% for comment in recent_comments %}
+                <div style="margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #efefef;">
+                    <div style="font-size: 14px; margin-bottom: 4px;">
+                        "{{ comment.content[:100] }}{% if comment.content|length > 100 %}...{% endif %}"
+                    </div>
+                    <div style="font-size: 12px; color: #8e8e8e;">
+                        {{ comment.created_at.strftime('%B %d, %Y') }} • 
+                        Sentiment: {{ comment.sentiment }} • 
+                        Toxicity: {{ "%.2f"|format(comment.toxicity_score) }}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+{% endif %}
+{% endblock %}
+
+{% if not is_own_profile and current_user.is_authenticated %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const followBtn = document.getElementById('follow-btn');
+    if (followBtn) {
+        followBtn.addEventListener('click', handleProfileFollowClick);
+    }
+});
+
+async function handleProfileFollowClick(event) {
+    const btn = event.target;
+    const username = btn.dataset.username;
+    const isFollowing = btn.textContent.trim() === 'Following';
+    
+    btn.disabled = true;
+    btn.textContent = isFollowing ? 'Unfollowing...' : 'Following...';
+    
+    try {
+        const endpoint = isFollowing ? `/unfollow/${username}` : `/follow/${username}`;
+        const response = await fetch(endpoint, { method: 'POST' });
+        const data = await response.json();
+        
+        if (data.success) {
+            // Update button
+            if (data.is_following) {
+                btn.textContent = 'Following';
+                btn.className = 'btn btn-secondary';
+            } else {
+                btn.textContent = 'Follow';
+                btn.className = 'btn btn-primary';
+            }
+            
+            // Update followers count
+            const followersLinks = document.querySelectorAll('a[href*="followers"]');
+            followersLinks.forEach(link => {
+                const countSpan = link.querySelector('.stat-number');
+                if (countSpan) {
+                    countSpan.textContent = data.followers_count;
+                }
+            });
+            
+            // Success animation
+            btn.style.transform = 'scale(1.1)';
+            setTimeout(() => btn.style.transform = 'scale(1)', 200);
+            
+        } else {
+            alert('Error: ' + data.error);
+            btn.textContent = isFollowing ? 'Following' : 'Follow';
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('Network error occurred');
+        btn.textContent = isFollowing ? 'Following' : 'Follow';
+    } finally {
+        btn.disabled = false;
+    }
+}
+</script>
+{% endif %}

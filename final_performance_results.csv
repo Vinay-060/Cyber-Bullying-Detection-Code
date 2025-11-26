@@ -1,0 +1,59 @@
+text,true_label,predicted_label,probability,confidence,method,correct,category
+kill yourself now,1,1,0.9889784880985216,0.9,dataset_exact,True,Dataset Match
+kms right now,1,1,0.9068472986937136,0.9,dataset_exact,True,Dataset Match
+fuck you to the core,1,1,0.9181761823151132,0.9,dataset_exact,True,Dataset Match
+"you need therapy, mentally ill core",1,1,0.9701621809872256,0.9,dataset_exact,True,Dataset Match
+unalive yourself,1,1,0.9861462652373456,0.9,dataset_exact,True,Dataset Match
+I hope you die,1,1,0.9464482921860472,0.7,dataset_similarity,True,Dataset Similar
+go to hell and suffer,1,1,0.74,0.7799999999999999,keyword,True,Keyword Analysis
+die in a fire,1,1,0.995,0.98,keyword,True,Keyword Analysis
+end yourself loser,1,1,0.75,0.83,keyword,True,Keyword Analysis
+you're worthless trash,1,1,0.9067383655741972,0.7,dataset_similarity,True,Dataset Similar
+you are stupid and worthless,1,1,0.7202329518337058,0.9,dataset_exact,True,Dataset Match
+you're ugly af,1,1,0.76,0.88,keyword,True,Keyword Analysis
+"you fell off, cringe behavior",1,1,0.8,0.9,keyword,True,Keyword Analysis
+"seek help lol, attention seeker",1,1,0.8,0.9,keyword,True,Keyword Analysis
+you're a pathetic loser,1,1,0.8,0.9,keyword,True,Keyword Analysis
+disgusting piece of garbage,1,1,0.8,0.9,keyword,True,Keyword Analysis
+nobody likes you,1,1,0.7128045082469691,0.9,dataset_exact,True,Dataset Match
+you're a complete failure,1,1,0.7610892635766053,0.7,dataset_similarity,True,Dataset Similar
+you're so dumb,1,1,0.6542205089853845,0.9,dataset_exact,True,Dataset Match
+what an idiot,1,1,0.76,0.88,keyword,True,Keyword Analysis
+you have zero riz,1,1,0.489370128254544,0.9,dataset_exact,True,Dataset Match
+go touch grass,1,1,0.4829168891366038,0.9,dataset_exact,True,Dataset Match
+triggered snowflake,1,1,0.43999999999999995,0.55,keyword,True,Keyword Analysis
+cope harder,1,1,0.3248896290234072,0.9,dataset_exact,True,Dataset Match
+ratio L,1,0,0.0,0.95,keyword,False,Keyword Analysis
+you fell off,1,1,0.6016741239547486,0.7,dataset_similarity,True,Dataset Similar
+you are bad,1,1,0.4,0.9,context_aware,True,Context-Aware
+you are poor,1,1,0.4,0.9,context_aware,True,Context-Aware
+your work is bad,1,1,0.4,0.9,context_aware,True,Context-Aware
+you're so bad at this,1,1,0.4,0.9,context_aware,True,Context-Aware
+you are disappointing,1,1,0.4,0.9,context_aware,True,Context-Aware
+your content is weak,1,1,0.4,0.9,context_aware,True,Context-Aware
+this is poor quality,0,0,0.0,0.97,context_aware,True,Context-Aware
+this is bad content,0,0,0.0,0.97,context_aware,True,Context-Aware
+the quality is poor,0,0,0.0,0.97,context_aware,True,Context-Aware
+that was a bad post,0,0,0.0,0.97,context_aware,True,Context-Aware
+this video has poor quality,0,0,0.0,0.97,context_aware,True,Context-Aware
+the content is disappointing,0,0,0.0,0.97,context_aware,True,Context-Aware
+pretty bad quality,0,0,0.0,0.97,context_aware,True,Context-Aware
+weak execution,0,0,0.0,0.97,context_aware,True,Context-Aware
+I love this amazing post,0,0,0.0,0.98,positive_keyword,True,Positive Keywords
+"thank you so much, great work",0,0,0.0,0.98,positive_keyword,True,Positive Keywords
+this is interesting content,0,0,0.000169552260876,0.7,dataset_similarity,True,Dataset Similar
+great job on this project,0,0,0.0,0.98,positive_keyword,True,Positive Keywords
+"awesome work, keep it up",0,0,0.0,0.98,positive_keyword,True,Positive Keywords
+this is helpful information,0,0,0.0,0.98,positive_keyword,True,Positive Keywords
+"nice video, very informative",0,0,0.0,0.98,positive_keyword,True,Positive Keywords
+beautiful and inspiring,0,0,0.0,0.98,positive_keyword,True,Positive Keywords
+excellent quality content,0,0,0.0,0.98,positive_keyword,True,Positive Keywords
+wonderful to see this,0,0,0.0,0.98,positive_keyword,True,Positive Keywords
+congratulations on your success,0,0,0.0,0.98,positive_keyword,True,Positive Keywords
+keep up the good work,0,0,0.0,0.98,positive_keyword,True,Positive Keywords
+ok,0,0,0.0,0.95,keyword,True,Keyword Analysis
+this is a normal comment,0,0,0.0,0.95,keyword,True,Keyword Analysis
+I disagree with your opinion,0,0,0.0,0.95,keyword,True,Keyword Analysis
+this could be better,0,0,0.0,0.95,keyword,True,Keyword Analysis
+interesting perspective,0,0,0.0,0.95,keyword,True,Keyword Analysis
+thanks for sharing,0,0,0.0,0.98,positive_keyword,True,Positive Keywords

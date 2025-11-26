@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}Community Leaderboard - Buddy Chat{% endblock %}
+
+{% block content %}
+<div style="max-width: 800px; margin: 0 auto;">
+    <h2 style="text-align: center; margin-bottom: 30px; font-weight: 300;">Community Leaderboard</h2>
+    
+    <div style="background: white; border: 1px solid #dbdbdb; border-radius: 8px; overflow: hidden;">
+        <div style="background: #f8f9fa; padding: 16px; border-bottom: 1px solid #dbdbdb;">
+            <h3 style="margin: 0; font-size: 18px; font-weight: 600;">Top Users by Reputation</h3>
+            <p style="margin: 4px 0 0 0; color: #8e8e8e; font-size: 14px;">
+                Reputation is based on comment quality and community engagement
+            </p>
+        </div>
+        
+        {% if users_data %}
+            {% for user_data in users_data %}
+                {% set user = user_data.user %}
+                {% set rank = loop.index %}
+                
+                <div style="padding: 16px; border-bottom: 1px solid #efefef; display: flex; align-items: center; justify-content: space-between;">
+                    <div style="display: flex; align-items: center; gap: 16px;">
+                        <!-- Rank -->
+                        <div style="width: 40px; text-align: center;">
+                            {% if rank == 1 %}
+                                <span style="font-size: 24px;">🥇</span>
+                            {% elif rank == 2 %}
+                                <span style="font-size: 24px;">🥈</span>
+                            {% elif rank == 3 %}
+                                <span style="font-size: 24px;">🥉</span>
+                            {% else %}
+                                <span style="font-size: 18px; font-weight: 600; color: #8e8e8e;">#{{ rank }}</span>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- User Avatar -->
+                        <div style="width: 50px; height: 50px; border-radius: 50%; background: #0095f6; display: flex; align-items: center; justify-content: center; color: white; font-weight: 600; font-size: 18px;">
+                            {{ user.username[0].upper() }}
+                        </div>
+                        
+                        <!-- User Info -->
+                        <div>
+                            <div style="margin-bottom: 4px;">
+                                <a href="{{ url_for('profile', username=user.username) }}" 
+                                   style="font-weight: 600; font-size: 16px; color: #262626; text-decoration: none;">
+                                    {{ user.username }}
+                                </a>
+                            </div>
+                            <div style="font-size: 14px; color: #8e8e8e;">
+                                {{ user_data.post_count }} posts • {{ user_data.comment_count }} comments
+                            </div>
+                            <div style="font-size: 12px; color: #8e8e8e;">
+                                Member since {{ user.created_at.strftime('%B %Y') }}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Reputation Score -->
+                    <div style="text-align: right;">
+                        <div style="font-size: 24px; font-weight: 600; margin-bottom: 4px;">
+                            {% if user.reputation_score >= 49.0 %}
+                                <span style="color: #00c851;">{{ "%.1f"|format(user.reputation_score) }}</span>
+                            {% elif user.reputation_score >= 40.0 %}
+                                <span style="color: #2e7d32;">{{ "%.1f"|format(user.reputation_score) }}</span>
+                            {% elif user.reputation_score >= 25.0 %}
+                                <span style="color: #ff9800;">{{ "%.1f"|format(user.reputation_score) }}</span>
+                            {% elif user.reputation_score >= 15.0 %}
+                                <span style="color: #f57c00;">{{ "%.1f"|format(user.reputation_score) }}</span>
+                            {% else %}
+                                <span style="color: #d32f2f;">{{ "%.1f"|format(user.reputation_score) }}</span>
+                            {% endif %}
+                        </div>
+                        <div style="font-size: 12px; color: #8e8e8e;">
+                            out of 50.0
+                        </div>
+                        
+                        <!-- Reputation Level Badge -->
+                        <div style="margin-top: 8px;">
+                            {% if user.reputation_score >= 49.0 %}
+                                <span style="background: #e8f5e8; color: #2e7d32; font-size: 11px; padding: 4px 8px; border-radius: 12px; font-weight: 600;">
+                                    Excellent
+                                </span>
+                            {% elif user.reputation_score >= 40.0 %}
+                                <span style="background: #e8f5e8; color: #2e7d32; font-size: 11px; padding: 4px 8px; border-radius: 12px; font-weight: 600;">
+                                    Good
+                                </span>
+                            {% elif user.reputation_score >= 25.0 %}
+                                <span style="background: #fff3e0; color: #f57c00; font-size: 11px; padding: 4px 8px; border-radius: 12px; font-weight: 600;">
+                                    Average
+                                </span>
+                            {% elif user.reputation_score >= 15.0 %}
+                                <span style="background: #fff3e0; color: #f57c00; font-size: 11px; padding: 4px 8px; border-radius: 12px; font-weight: 600;">
+                                    Poor
+                                </span>
+                            {% else %}
+                                <span style="background: #ffebee; color: #d32f2f; font-size: 11px; padding: 4px 8px; border-radius: 12px; font-weight: 600;">
+                                    Very Poor
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div style="padding: 40px; text-align: center; color: #8e8e8e;">
+                <p>No users found.</p>
+            </div>
+        {% endif %}
+    </div>
+    
+    <div style="margin-top: 30px; padding: 20px; background: #f8f9fa; border-radius: 8px;">
+        <h4 style="margin-bottom: 12px; font-size: 16px; font-weight: 600;">How Reputation Works</h4>
+        <ul style="margin: 0; padding-left: 20px; color: #666; font-size: 14px; line-height: 1.6;">
+            <li>All users start with a reputation score of 50.0/50.0</li>
+            <li>Positive comments increase your reputation</li>
+            <li>Toxic or negative comments decrease your reputation</li>
+            <li>Comments are analyzed using AI to determine sentiment</li>
+            <li>Your reputation affects how the community perceives your contributions</li>
+        </ul>
+    </div>
+    
+    <div style="text-align: center; margin-top: 20px;">
+        <a href="{{ url_for('feed') }}" class="btn btn-secondary">← Back to Feed</a>
+    </div>
+</div>
+{% endblock %}

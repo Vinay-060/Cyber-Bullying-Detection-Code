@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Welcome - Buddy Chat{% endblock %}
+
+{% block content %}
+<div style="text-align: center; padding: 60px 20px;">
+    <h1 style="font-size: 48px; margin-bottom: 20px;">🎉</h1>
+    <h2 style="font-weight: 300; margin-bottom: 16px;">Welcome to Instagram Clone!</h2>
+    
+    {% if current_user.is_authenticated %}
+        <div style="background: white; border: 1px solid #dbdbdb; border-radius: 8px; padding: 30px; max-width: 500px; margin: 0 auto;">
+            <h3 style="color: #0095f6; margin-bottom: 16px;">Hello, {{ current_user.username }}! 👋</h3>
+            <p style="margin-bottom: 20px; color: #8e8e8e;">
+                Your account is ready with a starting reputation of 
+                <strong style="color: #0095f6;">{{ "%.1f"|format(current_user.reputation_score) }}/50.0</strong>
+            </p>
+            
+            <div style="margin: 20px 0;">
+                <h4 style="margin-bottom: 12px;">🚀 Get Started:</h4>
+                <div style="text-align: left; display: inline-block;">
+                    <p>✨ Create your first post</p>
+                    <p>💬 Comment on others' posts</p>
+                    <p>🎯 Test the AI sentiment analysis</p>
+                    <p>🏆 Build your reputation score</p>
+                </div>
+            </div>
+            
+            <div style="margin-top: 30px;">
+                <a href="{{ url_for('feed') }}" class="btn btn-primary" style="margin-right: 10px;">Go to Feed</a>
+                <a href="{{ url_for('create_post') }}" class="btn btn-secondary" style="margin-right: 10px;">Create Post</a>
+
+            </div>
+        </div>
+        
+        <div style="margin-top: 30px; font-size: 14px; color: #8e8e8e;">
+            <p>💡 <strong>Pro Tip:</strong> You're automatically logged in for 30 days!</p>
+            <p>Try commenting with different sentiments to see your reputation change.</p>
+        </div>
+    {% else %}
+        <p style="margin-bottom: 30px; color: #8e8e8e;">Join our community and start sharing!</p>
+        <div>
+            <a href="{{ url_for('signup') }}" class="btn btn-primary" style="margin-right: 10px;">Sign Up</a>
+            <a href="{{ url_for('login') }}" class="btn btn-secondary">Log In</a>
+        </div>
+    {% endif %}
+</div>
+
+{% if current_user.is_authenticated %}
+<script>
+// Auto-redirect to feed after 5 seconds
+setTimeout(function() {
+    if (confirm('Ready to explore? Click OK to go to the feed, or Cancel to stay here.')) {
+        window.location.href = '{{ url_for("feed") }}';
+    }
+}, 3000);
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Sign Up - Buddy Chat{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <h2 style="text-align: center; margin-bottom: 24px; font-weight: 300;">Sign Up</h2>
+    
+    {% with messages = get_flashed_messages(category_filter=['error']) %}
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-danger">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+    
+    <form method="POST">
+        <div class="form-group">
+            <input type="text" 
+                   name="username" 
+                   class="form-control" 
+                   placeholder="Username"
+                   value="{{ request.form.username or '' }}"
+                   required>
+            <small style="font-size: 12px; color: #8e8e8e;">3-20 characters, letters, numbers, and underscores only</small>
+        </div>
+        
+        <div class="form-group">
+            <input type="email" 
+                   name="email" 
+                   class="form-control" 
+                   placeholder="Email"
+                   value="{{ request.form.email or '' }}"
+                   required>
+        </div>
+        
+        <div class="form-group">
+            <input type="password" 
+                   name="password" 
+                   class="form-control" 
+                   placeholder="Password"
+                   required>
+            <small style="font-size: 12px; color: #8e8e8e;">At least 6 characters</small>
+        </div>
+        
+        <div class="form-group">
+            <input type="password" 
+                   name="confirm_password" 
+                   class="form-control" 
+                   placeholder="Confirm Password"
+                   required>
+        </div>
+        
+        <button type="submit" class="btn btn-primary">Sign Up</button>
+    </form>
+    
+    <div style="text-align: center; margin-top: 20px; padding-top: 20px; border-top: 1px solid #dbdbdb;">
+        <p style="font-size: 14px; color: #8e8e8e;">
+            Already have an account? 
+            <a href="{{ url_for('login') }}" style="color: #0095f6; text-decoration: none; font-weight: 600;">Log in</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

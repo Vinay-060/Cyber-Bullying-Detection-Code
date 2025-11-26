@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block title %}Recent Comments - Buddy Chat{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="recent-comments">
+        <h2 style="text-align: center; margin-bottom: 30px; color: #262626;">
+            🛡️ Recent Comments with Cyberbullying Detection
+        </h2>
+        
+        {% if comments %}
+            <div class="comments-grid">
+                {% for comment in comments %}
+                    <div class="recent-comment-item {{ comment.sentiment }}">
+                        <div class="comment-header">
+                            <div class="comment-meta">
+                                <a href="{{ url_for('profile', username=comment.author.username) }}" 
+                                   class="comment-author">
+                                    {{ comment.author.username }}
+                                </a>
+                                <span class="comment-reputation">({{ "%.1f"|format(comment.author.reputation_score) }})</span>
+                                <span class="comment-time">
+                                    {{ comment.created_at.strftime('%B %d, %Y at %I:%M %p') }}
+                                </span>
+                            </div>
+                            
+                            <div class="cyberbullying-indicators">
+                                {% if comment.sentiment == 'intense' %}
+                                    <span class="toxicity-badge intense">🚨 INTENSE CYBERBULLYING</span>
+                                    <span class="toxicity-score">Score: {{ "%.2f"|format(comment.toxicity_score) }}</span>
+                                {% elif comment.sentiment == 'medium' %}
+                                    <span class="toxicity-badge medium">🔶 MEDIUM CYBERBULLYING</span>
+                                    <span class="toxicity-score">Score: {{ "%.2f"|format(comment.toxicity_score) }}</span>
+                                {% elif comment.sentiment == 'low' %}
+                                    <span class="toxicity-badge low">🔸 LOW CYBERBULLYING</span>
+                                    <span class="toxicity-score">Score: {{ "%.2f"|format(comment.toxicity_score) }}</span>
+                                {% endif %}
+                                {# Clean comments show no indicators - default clean appearance #}
+                            </div>
+                        </div>
+                        
+                        <div class="comment-content">
+                            {{ comment.content }}
+                        </div>
+                        
+                        <div class="comment-post-link">
+                            <a href="{{ url_for('view_post', post_id=comment.post_id) }}">
+                                View Post by {{ comment.post.author.username }}
+                            </a>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+            
+            <div style="text-align: center; margin-top: 30px;">
+                <a href="{{ url_for('feed') }}" class="btn btn-secondary">← Back to Feed</a>
+            </div>
+        {% else %}
+            <div style="text-align: center; padding: 60px 20px; color: #8e8e8e;">
+                <h3 style="font-weight: 300; margin-bottom: 16px;">No Comments Yet</h3>
+                <p>Be the first to start a conversation!</p>
+                <a href="{{ url_for('feed') }}" class="btn btn-primary" style="margin-top: 20px;">
+                    Go to Feed
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+.comments-grid {
+    display: grid;
+    gap: 16px;
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+.comment-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.comment-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.comment-time {
+    font-size: 12px;
+    color: #8e8e8e;
+}
+
+.cyberbullying-indicators {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.toxicity-score {
+    font-size: 10px;
+    color: #666;
+    background: rgba(0,0,0,0.05);
+    padding: 2px 6px;
+    border-radius: 8px;
+}
+
+.comment-content {
+    font-size: 14px;
+    line-height: 1.4;
+    margin-bottom: 12px;
+    word-wrap: break-word;
+}
+
+.comment-post-link {
+    font-size: 12px;
+}
+
+.comment-post-link a {
+    color: #0095f6;
+    text-decoration: none;
+}
+
+.comment-post-link a:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 768px) {
+    .comment-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .sentiment-indicators {
+        margin-top: 4px;
+    }
+}
+</style>
+{% endblock %}

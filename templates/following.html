@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block title %}{{ target_user.username }}'s Following - Buddy Chat{% endblock %}
+
+{% block content %}
+<div style="max-width: 600px; margin: 0 auto;">
+    <div style="display: flex; align-items: center; margin-bottom: 30px;">
+        <a href="{{ url_for('profile', username=target_user.username) }}" 
+           style="text-decoration: none; color: #0095f6; margin-right: 15px;">
+            ← Back to Profile
+        </a>
+        <h2 style="margin: 0;">{{ target_user.username }}'s Following</h2>
+    </div>
+    
+    {% if following_data %}
+        <div style="background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+            {% for item in following_data %}
+                {% set followed_user = item.user %}
+                <div class="user-item" style="
+                    padding: 16px 20px;
+                    border-bottom: 1px solid #efefef;
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    transition: all 0.3s ease;
+                ">
+                    <div style="display: flex; align-items: center;">
+                        <div class="user-avatar" style="
+                            width: 50px;
+                            height: 50px;
+                            border-radius: 50%;
+                            background: linear-gradient(45deg, #667eea, #764ba2);
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            color: white;
+                            font-weight: bold;
+                            font-size: 18px;
+                            margin-right: 15px;
+                        ">
+                            {{ followed_user.username[0].upper() }}
+                        </div>
+                        
+                        <div>
+                            <div>
+                                <a href="{{ url_for('profile', username=followed_user.username) }}" 
+                                   style="font-weight: 600; font-size: 16px; color: #262626; text-decoration: none;">
+                                    {{ followed_user.username }}
+                                </a>
+                            </div>
+                            <div style="font-size: 14px; color: #8e8e8e;">
+                                Reputation: {{ "%.1f"|format(followed_user.reputation_score) }}/50.0
+                                • {{ followed_user.get_followers_count() }} followers
+                            </div>
+                        </div>
+                    </div>
+                    
+                    {% if current_user.is_authenticated and not item.is_self %}
+                        <button class="follow-btn" 
+                                data-username="{{ followed_user.username }}"
+                                style="
+                                    padding: 8px 20px;
+                                    border: none;
+                                    border-radius: 20px;
+                                    font-weight: 600;
+                                    cursor: pointer;
+                                    transition: all 0.3s ease;
+                                    {% if item.is_following %}
+                                        background: #dbdbdb;
+                                        color: #262626;
+                                    {% else %}
+                                        background: linear-gradient(45deg, #667eea, #764ba2);
+                                        color: white;
+                                    {% endif %}
+                                ">
+                            {% if item.is_following %}
+                                Following
+                            {% else %}
+                                Follow
+                            {% endif %}
+                        </button>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div style="text-align: center; padding: 60px 20px; color: #8e8e8e;">
+            <h3>Not following anyone yet</h3>
+            <p>{{ target_user.username }} isn't following anyone yet.</p>
+            {% if is_own_profile %}
+                <a href="{{ url_for('discover_users') }}" class="btn btn-primary" style="margin-top: 20px;">
+                    Discover Users to Follow
+                </a>
+            {% endif %}
+        </div>
+    {% endif %}
+</div>
+
+<style>
+.user-item:hover {
+    background-color: #f8f9fa;
+    transform: translateX(5px);
+}
+
+.follow-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Handle follow/unfollow buttons
+    document.querySelectorAll('.follow-btn').forEach(btn => {
+        btn.addEventListener('click', handleFollowClick);
+    });
+});
+
+async function handleFollowClick(event) {
+    const btn = event.target;
+    const username = btn.dataset.username;
+    const isFollowing = btn.textContent.trim() === 'Following';
+    
+    btn.disabled = true;
+    btn.textContent = isFollowing ? 'Unfollowing...' : 'Following...';
+    
+    try {
+        const endpoint = isFollowing ? `/unfollow/${username}` : `/follow/${username}`;
+        const response = await fetch(endpoint, { method: 'POST' });
+        const data = await response.json();
+        
+        if (data.success) {
+            // Update button
+            if (data.is_following) {
+                btn.textContent = 'Following';
+                btn.style.background = '#dbdbdb';
+                btn.style.color = '#262626';
+            } else {
+                btn.textContent = 'Follow';
+                btn.style.background = 'linear-gradient(45deg, #667eea, #764ba2)';
+                btn.style.color = 'white';
+            }
+            
+            // Show success animation
+            btn.style.transform = 'scale(1.1)';
+            setTimeout(() => btn.style.transform = 'scale(1)', 200);
+            
+        } else {
+            alert('Error: ' + data.error);
+            btn.textContent = isFollowing ? 'Following' : 'Follow';
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('Network error occurred');
+        btn.textContent = isFollowing ? 'Following' : 'Follow';
+    } finally {
+        btn.disabled = false;
+    }
+}
+</script>
+{% endblock %}

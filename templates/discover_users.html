@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+
+{% block title %}Discover Users - Buddy Chat{% endblock %}
+
+{% block content %}
+<div style="max-width: 800px; margin: 0 auto;">
+    <h2 style="text-align: center; margin-bottom: 30px;">✨ Discover Amazing Users</h2>
+    
+    {% if users_data %}
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px;">
+            {% for item in users_data %}
+                {% set user = item.user %}
+                <div class="discover-card" style="
+                    background: white;
+                    border-radius: 15px;
+                    padding: 20px;
+                    box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+                    transition: all 0.3s ease;
+                    text-align: center;
+                    position: relative;
+                    overflow: hidden;
+                ">
+                    <!-- Animated background -->
+                    <div style="
+                        position: absolute;
+                        top: 0;
+                        left: 0;
+                        right: 0;
+                        height: 4px;
+                        background: linear-gradient(90deg, #667eea, #764ba2, #f093fb, #f5576c);
+                        background-size: 400% 400%;
+                        animation: gradientShift 3s ease infinite;
+                    "></div>
+                    
+                    <div class="user-avatar" style="
+                        width: 80px;
+                        height: 80px;
+                        border-radius: 50%;
+                        background: linear-gradient(45deg, #667eea, #764ba2);
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: bold;
+                        font-size: 32px;
+                        margin: 0 auto 15px;
+                        animation: avatarFloat 3s ease-in-out infinite;
+                    ">
+                        {{ user.username[0].upper() }}
+                    </div>
+                    
+                    <h3 style="margin: 0 0 8px 0; font-size: 20px;">
+                        <a href="{{ url_for('profile', username=user.username) }}" 
+                           style="color: #262626; text-decoration: none;">
+                            {{ user.username }}
+                        </a>
+                    </h3>
+                    
+                    <div style="margin-bottom: 15px;">
+                        <div style="
+                            display: inline-block;
+                            padding: 4px 12px;
+                            border-radius: 15px;
+                            font-size: 12px;
+                            font-weight: 600;
+                            {% if user.reputation_score >= 8.0 %}
+                                background: linear-gradient(45deg, #2ed573, #1dd1a1);
+                                color: white;
+                            {% elif user.reputation_score >= 6.0 %}
+                                background: linear-gradient(45deg, #ffa502, #ff6348);
+                                color: white;
+                            {% else %}
+                                background: #f1f2f6;
+                                color: #57606f;
+                            {% endif %}
+                        ">
+                            {{ "%.1f"|format(user.reputation_score) }}/50.0 Reputation
+                        </div>
+                    </div>
+                    
+                    <div style="display: flex; justify-content: space-around; margin-bottom: 20px; font-size: 14px; color: #8e8e8e;">
+                        <div>
+                            <strong>{{ item.posts_count }}</strong><br>
+                            Posts
+                        </div>
+                        <div>
+                            <strong>{{ item.followers_count }}</strong><br>
+                            Followers
+                        </div>
+                        {% if item.mutual_followers > 0 %}
+                            <div>
+                                <strong>{{ item.mutual_followers }}</strong><br>
+                                Mutual
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <button class="follow-btn" 
+                            data-username="{{ user.username }}"
+                            style="
+                                width: 100%;
+                                padding: 12px;
+                                border: none;
+                                border-radius: 25px;
+                                background: linear-gradient(45deg, #667eea, #764ba2);
+                                color: white;
+                                font-weight: 600;
+                                cursor: pointer;
+                                transition: all 0.3s ease;
+                                font-size: 14px;
+                            ">
+                        Follow
+                    </button>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div style="text-align: center; padding: 60px 20px; color: #8e8e8e;">
+            <h3>No new users to discover</h3>
+            <p>You're already following everyone! Check back later for new users.</p>
+        </div>
+    {% endif %}
+</div>
+
+<style>
+@keyframes avatarFloat {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-10px); }
+}
+
+.discover-card:hover {
+    transform: translateY(-10px);
+    box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+}
+
+.follow-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+}
+
+.follow-btn:active {
+    transform: translateY(0);
+}
+
+.follow-btn.following {
+    background: #dbdbdb !important;
+    color: #262626 !important;
+}
+
+.follow-btn.following:hover {
+    background: #c7c7c7 !important;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Handle follow buttons
+    document.querySelectorAll('.follow-btn').forEach(btn => {
+        btn.addEventListener('click', handleFollowClick);
+    });
+});
+
+async function handleFollowClick(event) {
+    const btn = event.target;
+    const username = btn.dataset.username;
+    const isFollowing = btn.classList.contains('following');
+    
+    btn.disabled = true;
+    btn.textContent = isFollowing ? 'Unfollowing...' : 'Following...';
+    
+    try {
+        const endpoint = isFollowing ? `/unfollow/${username}` : `/follow/${username}`;
+        const response = await fetch(endpoint, { method: 'POST' });
+        const data = await response.json();
+        
+        if (data.success) {
+            if (data.is_following) {
+                btn.textContent = 'Following';
+                btn.classList.add('following');
+            } else {
+                btn.textContent = 'Follow';
+                btn.classList.remove('following');
+            }
+            
+            // Celebration animation
+            btn.style.transform = 'scale(1.2)';
+            setTimeout(() => btn.style.transform = 'scale(1)', 300);
+            
+            // Update followers count in the card
+            const card = btn.closest('.discover-card');
+            const followersElement = card.querySelector('div:nth-child(2) strong');
+            if (followersElement) {
+                followersElement.textContent = data.followers_count;
+            }
+            
+        } else {
+            alert('Error: ' + data.error);
+            btn.textContent = isFollowing ? 'Following' : 'Follow';
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('Network error occurred');
+        btn.textContent = isFollowing ? 'Following' : 'Follow';
+    } finally {
+        btn.disabled = false;
+    }
+}
+</script>
+{% endblock %}

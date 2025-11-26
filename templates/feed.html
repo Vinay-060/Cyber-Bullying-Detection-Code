@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+
+{% block title %}Feed - Buddy Chat{% endblock %}
+
+{% block content %}
+<div class="feed">
+    {% if current_user.is_authenticated %}
+        <div style="text-align: center; margin-bottom: 30px;">
+            <a href="{{ url_for('create_post') }}" class="btn btn-primary">Create New Post</a>
+        </div>
+    {% endif %}
+    
+    <!-- Recent Comments Section -->
+    {% if recent_comments %}
+        <div class="recent-comments">
+            <h3>🛡️ Recent Comments with Cyberbullying Detection</h3>
+            {% for comment in recent_comments %}
+                <div class="recent-comment-item {{ comment.sentiment }}">
+                    <div class="comment-header">
+                        <div class="comment-meta">
+                            <a href="{{ url_for('profile', username=comment.author.username) }}" 
+                               class="comment-author">
+                                {{ comment.author.username }}
+                            </a>
+                            <span class="comment-reputation">({{ "%.1f"|format(comment.author.reputation_score) }})</span>
+                        </div>
+                        
+                        <div class="cyberbullying-indicators">
+                            {% if comment.sentiment == 'intense' %}
+                                <span class="toxicity-badge intense">🚨 INTENSE CYBERBULLYING</span>
+                                <span class="toxicity-score">Score: {{ "%.2f"|format(comment.toxicity_score) }}</span>
+                            {% elif comment.sentiment == 'medium' %}
+                                <span class="toxicity-badge medium">🔶 MEDIUM CYBERBULLYING</span>
+                                <span class="toxicity-score">Score: {{ "%.2f"|format(comment.toxicity_score) }}</span>
+                            {% elif comment.sentiment == 'low' %}
+                                <span class="toxicity-badge low">🔸 LOW CYBERBULLYING</span>
+                                <span class="toxicity-score">Score: {{ "%.2f"|format(comment.toxicity_score) }}</span>
+                            {% endif %}
+                            {# Clean comments show no badge - default behavior #}
+                        </div>
+                    </div>
+                    
+                    <div class="comment-content">
+                        "{{ comment.content }}"
+                    </div>
+                    
+                    <div class="comment-post-link">
+                        <a href="{{ url_for('view_post', post_id=comment.post_id) }}">
+                            → View post by {{ comment.post.author.username }}
+                        </a>
+                    </div>
+                </div>
+            {% endfor %}
+            
+            <div style="text-align: center; margin-top: 16px;">
+                <a href="{{ url_for('recent_comments') }}" class="btn btn-secondary">View All Recent Comments</a>
+            </div>
+        </div>
+    {% endif %}
+    
+    {% if posts_data %}
+        {% for item in posts_data %}
+            {% set post = item.post %}
+            <div class="post">
+                <div class="post-header">
+                    <a href="{{ url_for('profile', username=post.author.username) }}" class="post-author">
+                        {{ post.author.username }}
+                    </a>
+                    <span class="reputation-score">{{ "%.1f"|format(post.author.reputation_score) }}/50</span>
+                </div>
+                
+                {% if post.image_path %}
+                    <img src="{{ url_for('static', filename='uploads/' + post.image_path) }}" 
+                         alt="Post image" class="post-image">
+                {% elif post.video_path %}
+                    <video controls class="post-image" style="max-width: 100%; height: auto;">
+                        <source src="{{ url_for('static', filename='uploads/' + post.video_path) }}" type="video/{{ post.video_path.split('.')[-1] }}">
+                        Your browser does not support the video tag.
+                    </video>
+                {% endif %}
+                
+                <div class="post-content">
+                    <div class="post-text">{{ post.content }}</div>
+                    <div class="post-time">
+                        {{ post.created_at.strftime('%B %d, %Y at %I:%M %p') }}
+                        {% if item.comment_count > 0 %}
+                            • {{ item.comment_count }} comment{{ 's' if item.comment_count != 1 else '' }}
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <!-- Comments section -->
+                <div class="comments-section">
+                    {% set parent_comments = post.comments|selectattr('parent_id', 'none')|list %}
+                    {% if parent_comments %}
+                        <div class="comments-list">
+                            {% for comment in parent_comments[:3] %}
+                                <div class="comment">
+                                    <span class="comment-author">{{ comment.author.username }}</span>
+                                    <span class="comment-reputation">({{ "%.1f"|format(comment.author.reputation_score) }})</span>
+                                    {{ comment.content }}
+                                    {% if comment.sentiment == 'intense' %}
+                                        <span class="toxicity-badge intense">🚨 INTENSE</span>
+                                    {% elif comment.sentiment == 'medium' %}
+                                        <span class="toxicity-badge medium">🔶 MEDIUM</span>
+                                    {% elif comment.sentiment == 'low' %}
+                                        <span class="toxicity-badge low">🔸 LOW</span>
+                                    {% endif %}
+                                    {# Clean comments show no badge #}
+                                    
+                                    <div style="margin-top: 6px;">
+                                        {% if current_user.is_authenticated %}
+                                            <button class="reply-btn" 
+                                                    data-comment-id="{{ comment.id }}"
+                                                    data-author="{{ comment.author.username }}"
+                                                    style="background: none; border: none; color: #0095f6; font-size: 12px; font-weight: 600; cursor: pointer; padding: 0; margin-right: 12px;">
+                                                Reply
+                                            </button>
+                                        {% endif %}
+                                        {% set reply_count = comment.replies.count() %}
+                                        {% if reply_count > 0 %}
+                                            <span style="font-size: 12px; color: #8e8e8e;">
+                                                {{ reply_count }} {{ 'reply' if reply_count == 1 else 'replies' }}
+                                            </span>
+                                        {% endif %}
+                                    </div>
+                                    
+                                    <!-- Reply Form (hidden by default) -->
+                                    <div class="reply-form-container" id="reply-form-{{ comment.id }}" style="display: none; margin-top: 8px;">
+                                        <form class="reply-form" data-post-id="{{ post.id }}" data-parent-id="{{ comment.id }}">
+                                            <div style="display: flex; gap: 6px; align-items: flex-end;">
+                                                <input type="text" 
+                                                       class="reply-input" 
+                                                       placeholder="Reply to {{ comment.author.username }}..." 
+                                                       required
+                                                       style="flex: 1; padding: 6px; border: 1px solid #dbdbdb; border-radius: 4px; font-size: 12px;">
+                                                <button type="submit" 
+                                                        class="btn btn-primary" 
+                                                        style="padding: 6px 12px; font-size: 12px;">
+                                                    Reply
+                                                </button>
+                                                <button type="button" 
+                                                        class="cancel-reply-btn"
+                                                        data-comment-id="{{ comment.id }}"
+                                                        style="padding: 6px 12px; background: #fafafa; border: 1px solid #dbdbdb; border-radius: 4px; font-size: 12px; cursor: pointer;">
+                                                    Cancel
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                    
+                                    {# Show first reply as preview #}
+                                    {% if reply_count > 0 %}
+                                        {% set first_reply = comment.replies.first() %}
+                                        <div style="margin-left: 20px; margin-top: 8px; padding-left: 8px; border-left: 2px solid #dbdbdb; font-size: 13px; color: #666;">
+                                            <span style="font-weight: 600;">{{ first_reply.author.username }}</span>
+                                            {{ first_reply.content[:50] }}{% if first_reply.content|length > 50 %}...{% endif %}
+                                            {% if reply_count > 1 %}
+                                                <span style="color: #8e8e8e; font-size: 12px;"> (+{{ reply_count - 1 }} more)</span>
+                                            {% endif %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            {% endfor %}
+                            
+                            {% if parent_comments|length > 3 %}
+                                <div style="margin-top: 8px;">
+                                    <a href="{{ url_for('view_post', post_id=post.id) }}" 
+                                       style="color: #8e8e8e; font-size: 14px; text-decoration: none;">
+                                        View all {{ parent_comments|length }} comments
+                                    </a>
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                    
+                    {% if current_user.is_authenticated %}
+                        {% if current_user.reputation_score >= 10.0 %}
+                            <form class="comment-form" data-post-id="{{ post.id }}">
+                                <input type="text" class="comment-input" placeholder="Add a comment..." required>
+                                <button type="submit" class="comment-submit">Post</button>
+                            </form>
+                        {% else %}
+                            <div class="blocked-comment-form" style="
+                                padding: 12px;
+                                background: linear-gradient(45deg, #ff4757, #ff3838);
+                                border-radius: 8px;
+                                text-align: center;
+                                color: white;
+                                font-weight: bold;
+                                animation: blockedPulse 2s infinite;
+                                margin-top: 16px;
+                            ">
+                                🚫 COMMENTING BLOCKED - Reputation too low ({{ "%.1f"|format(current_user.reputation_score) }}/50.0)
+                                <br><small>Need 10.0+ to comment</small>
+                            </div>
+                        {% endif %}
+                    {% else %}
+                        <div style="text-align: center; padding: 16px; color: #8e8e8e;">
+                            <a href="{{ url_for('login') }}" style="color: #0095f6; text-decoration: none;">
+                                Log in to comment
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        {% endfor %}
+    {% else %}
+        <div style="text-align: center; padding: 60px 20px; color: #8e8e8e;">
+            <h2 style="font-weight: 300; margin-bottom: 16px;">Welcome to Instagram Clone!</h2>
+            {% if current_user.is_authenticated %}
+                <p>No posts yet. Be the first to share something!</p>
+                <a href="{{ url_for('create_post') }}" class="btn btn-primary" style="margin-top: 20px;">
+                    Create Your First Post
+                </a>
+            {% else %}
+                <p>Join our community to see posts and share your own content.</p>
+                <div style="margin-top: 20px;">
+                    <a href="{{ url_for('signup') }}" class="btn btn-primary" style="margin-right: 10px;">Sign Up</a>
+                    <a href="{{ url_for('login') }}" class="btn btn-secondary">Log In</a>
+                </div>
+            {% endif %}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Profile - Buddy Chat{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <h2 style="text-align: center; margin-bottom: 24px; font-weight: 300;">Edit Profile</h2>
+    
+    {% with messages = get_flashed_messages(category_filter=['error']) %}
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-danger">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+    
+    <form method="POST">
+        <div class="form-group">
+            <label for="username" style="font-size: 14px; font-weight: 600; margin-bottom: 4px; display: block;">Username</label>
+            <input type="text" 
+                   name="username" 
+                   id="username"
+                   class="form-control" 
+                   value="{{ current_user.username }}"
+                   required>
+        </div>
+        
+        <div class="form-group">
+            <label for="email" style="font-size: 14px; font-weight: 600; margin-bottom: 4px; display: block;">Email</label>
+            <input type="email" 
+                   name="email" 
+                   id="email"
+                   class="form-control" 
+                   value="{{ current_user.email }}"
+                   required>
+        </div>
+        
+        <div class="form-group">
+            <label style="font-size: 14px; font-weight: 600; margin-bottom: 4px; display: block;">Current Reputation</label>
+            <div style="padding: 9px 8px; background-color: #f8f9fa; border: 1px solid #dbdbdb; border-radius: 3px; font-size: 14px;">
+                {{ "%.1f"|format(current_user.reputation_score) }}/50.0
+            </div>
+            <small style="font-size: 12px; color: #8e8e8e;">Reputation is based on your comment behavior and cannot be edited directly</small>
+        </div>
+        
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+        
+        <div style="margin-top: 16px;">
+            <a href="{{ url_for('profile', username=current_user.username) }}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

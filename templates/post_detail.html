@@ -1,0 +1,249 @@
+{% extends "base.html" %}
+
+{% block title %}Post by {{ post.author.username }} - Buddy Chat{% endblock %}
+
+{% block content %}
+<div class="feed">
+    <div class="post">
+        <div class="post-header">
+            <a href="{{ url_for('profile', username=post.author.username) }}" class="post-author">
+                {{ post.author.username }}
+            </a>
+            <span class="reputation-score">{{ "%.1f"|format(post.author.reputation_score) }}/50</span>
+        </div>
+        
+        {% if post.image_path %}
+            <img src="{{ url_for('static', filename='uploads/' + post.image_path) }}" 
+                 alt="Post image" class="post-image">
+        {% elif post.video_path %}
+            <video controls class="post-image" style="max-width: 100%; height: auto; border-radius: 8px;">
+                <source src="{{ url_for('static', filename='uploads/' + post.video_path) }}" type="video/{{ post.video_path.split('.')[-1] }}">
+                Your browser does not support the video tag.
+            </video>
+        {% endif %}
+        
+        <div class="post-content">
+            <div class="post-text">{{ post.content }}</div>
+            <div class="post-time">
+                {{ post.created_at.strftime('%B %d, %Y at %I:%M %p') }}
+            </div>
+        </div>
+        
+        <!-- All Comments -->
+        <div class="comments-section">
+            {% if comments %}
+                <h4 style="margin-bottom: 16px; font-size: 16px; font-weight: 600;">
+                    Comments ({{ comments|length }})
+                </h4>
+                
+                <div class="comments-list">
+                    {% for comment in comments %}
+                        <div class="comment" style="margin-bottom: 16px; padding: 12px; background: #f8f9fa; border-radius: 8px;">
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+                                <div>
+                                    <a href="{{ url_for('profile', username=comment.author.username) }}" 
+                                       class="comment-author" style="text-decoration: none;">
+                                        {{ comment.author.username }}
+                                    </a>
+                                    <span style="font-size: 12px; color: #8e8e8e; margin-left: 8px;">
+                                        {{ comment.created_at.strftime('%B %d, %Y at %I:%M %p') }}
+                                    </span>
+                                </div>
+                                
+                                <div style="display: flex; align-items: center; gap: 8px;">
+                                    <span class="comment-reputation">({{ "%.1f"|format(comment.author.reputation_score) }})</span>
+                                    {% if comment.sentiment == 'negative' %}
+                                        <span class="sentiment-badge negative">🔴 NEGATIVE</span>
+                                        {% if comment.toxicity_score >= 0.8 %}
+                                            <span class="toxicity-warning">⚠️ HIGH TOXICITY</span>
+                                        {% endif %}
+                                    {% elif comment.sentiment == 'positive' %}
+                                        <span class="sentiment-badge positive">🟢 POSITIVE</span>
+                                    {% endif %}
+                                    <span style="font-size: 10px; color: #999; margin-left: 4px;">
+                                        ({{ "%.2f"|format(comment.toxicity_score) }})
+                                    </span>
+                                    
+                                    {% if current_user.is_authenticated and comment.user_id == current_user.id %}
+                                        <form method="POST" action="{{ url_for('delete_comment', comment_id=comment.id) }}" 
+                                              style="display: inline;" 
+                                              onsubmit="return confirm('Are you sure you want to delete this comment?')">
+                                            <button type="submit" 
+                                                    style="background: none; border: none; color: #ed4956; font-size: 12px; cursor: pointer;">
+                                                Delete
+                                            </button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            <div style="margin-left: 0;">
+                                {{ comment.content }}
+                            </div>
+                            
+                            <!-- Reply Button, Reply Count, and Collapse/Expand Toggle -->
+                            <div style="display: flex; align-items: center; gap: 12px; margin-top: 8px;">
+                                {% if current_user.is_authenticated %}
+                                    <button class="reply-btn" 
+                                            data-comment-id="{{ comment.id }}"
+                                            data-author="{{ comment.author.username }}"
+                                            style="background: none; border: none; color: #0095f6; font-size: 12px; font-weight: 600; cursor: pointer; padding: 0;">
+                                        Reply
+                                    </button>
+                                {% endif %}
+                                {% set reply_count = comment.replies.count() %}
+                                {% if reply_count > 0 %}
+                                    <span class="reply-count" id="reply-count-{{ comment.id }}" style="font-size: 12px; color: #8e8e8e;">
+                                        {{ reply_count }} {{ 'reply' if reply_count == 1 else 'replies' }}
+                                    </span>
+                                    <button class="collapse-toggle" 
+                                            data-comment-id="{{ comment.id }}"
+                                            style="background: none; border: none; color: #8e8e8e; font-size: 12px; cursor: pointer; padding: 4px 8px;">
+                                        <span class="toggle-icon">▼</span> <span class="toggle-text">Hide replies</span>
+                                    </button>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Reply Form (hidden by default) -->
+                            <div class="reply-form-container" id="reply-form-{{ comment.id }}" style="display: none; margin-top: 12px;">
+                                <form class="reply-form" data-post-id="{{ post.id }}" data-parent-id="{{ comment.id }}">
+                                    <div style="display: flex; gap: 8px; align-items: flex-end;">
+                                        <input type="text" 
+                                               class="reply-input" 
+                                               placeholder="Reply to {{ comment.author.username }}..." 
+                                               required
+                                               style="flex: 1; padding: 8px; border: 1px solid #dbdbdb; border-radius: 6px; font-size: 13px;">
+                                        <button type="submit" 
+                                                class="btn btn-primary" 
+                                                style="padding: 8px 16px; font-size: 13px;">
+                                            Reply
+                                        </button>
+                                        <button type="button" 
+                                                class="cancel-reply-btn"
+                                                data-comment-id="{{ comment.id }}"
+                                                style="padding: 8px 16px; background: #fafafa; border: 1px solid #dbdbdb; border-radius: 6px; font-size: 13px; cursor: pointer;">
+                                            Cancel
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                            
+                            <!-- Display Replies (nested comments) -->
+                            {% if comment.replies %}
+                                <div class="replies-container" id="replies-{{ comment.id }}" style="margin-left: 32px; margin-top: 12px; border-left: 2px solid #dbdbdb; padding-left: 12px;">
+                                    {% for reply in comment.replies %}
+                                        <div class="reply-comment" style="margin-bottom: 12px; padding: 8px; background: #ffffff; border-radius: 6px;">
+                                            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
+                                                <div>
+                                                    <a href="{{ url_for('profile', username=reply.author.username) }}" 
+                                                       style="text-decoration: none; font-weight: 600; font-size: 13px;">
+                                                        {{ reply.author.username }}
+                                                    </a>
+                                                    <span style="font-size: 11px; color: #8e8e8e; margin-left: 6px;">
+                                                        {{ reply.created_at.strftime('%B %d at %I:%M %p') }}
+                                                    </span>
+                                                </div>
+                                                <div style="display: flex; align-items: center; gap: 6px;">
+                                                    <span style="font-size: 11px; color: #999;">
+                                                        ({{ "%.1f"|format(reply.author.reputation_score) }})
+                                                    </span>
+                                                    {% if reply.sentiment == 'intense' %}
+                                                        <span class="toxicity-badge intense" style="font-size: 10px; padding: 2px 6px;">🚨 INTENSE</span>
+                                                    {% elif reply.sentiment == 'medium' %}
+                                                        <span class="toxicity-badge medium" style="font-size: 10px; padding: 2px 6px;">🔶 MEDIUM</span>
+                                                    {% elif reply.sentiment == 'low' %}
+                                                        <span class="toxicity-badge low" style="font-size: 10px; padding: 2px 6px;">🔸 LOW</span>
+                                                    {% endif %}
+                                                    {% if current_user.is_authenticated and reply.user_id == current_user.id %}
+                                                        <form method="POST" action="{{ url_for('delete_comment', comment_id=reply.id) }}" 
+                                                              style="display: inline;" 
+                                                              onsubmit="return confirm('Are you sure you want to delete this reply?')">
+                                                            <button type="submit" 
+                                                                    style="background: none; border: none; color: #ed4956; font-size: 11px; cursor: pointer;">
+                                                                Delete
+                                                            </button>
+                                                        </form>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                            <div style="font-size: 13px; margin-bottom: 6px;">
+                                                {{ reply.content }}
+                                            </div>
+                                            
+                                            <!-- Reply Button for nested comments -->
+                                            {% if current_user.is_authenticated %}
+                                                <button class="reply-btn" 
+                                                        data-comment-id="{{ reply.id }}"
+                                                        data-author="{{ reply.author.username }}"
+                                                        style="background: none; border: none; color: #0095f6; font-size: 11px; font-weight: 600; cursor: pointer; margin-top: 4px; padding: 0;">
+                                                    Reply
+                                                </button>
+                                            {% endif %}
+                                            
+                                            <!-- Reply Form for nested comments (hidden by default) -->
+                                            <div class="reply-form-container" id="reply-form-{{ reply.id }}" style="display: none; margin-top: 8px;">
+                                                <form class="reply-form" data-post-id="{{ post.id }}" data-parent-id="{{ reply.id }}">
+                                                    <div style="display: flex; gap: 6px; align-items: flex-end;">
+                                                        <input type="text" 
+                                                               class="reply-input" 
+                                                               placeholder="Reply to {{ reply.author.username }}..." 
+                                                               required
+                                                               style="flex: 1; padding: 6px; border: 1px solid #dbdbdb; border-radius: 4px; font-size: 12px;">
+                                                        <button type="submit" 
+                                                                class="btn btn-primary" 
+                                                                style="padding: 6px 12px; font-size: 12px;">
+                                                            Reply
+                                                        </button>
+                                                        <button type="button" 
+                                                                class="cancel-reply-btn"
+                                                                data-comment-id="{{ reply.id }}"
+                                                                style="padding: 6px 12px; background: #fafafa; border: 1px solid #dbdbdb; border-radius: 4px; font-size: 12px; cursor: pointer;">
+                                                            Cancel
+                                                        </button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p style="color: #8e8e8e; font-style: italic;">No comments yet. Be the first to comment!</p>
+            {% endif %}
+            
+            {% if current_user.is_authenticated %}
+                <form class="comment-form" data-post-id="{{ post.id }}" style="margin-top: 20px;">
+                    <div style="display: flex; gap: 12px; align-items: flex-end;">
+                        <input type="text" 
+                               class="comment-input" 
+                               placeholder="Add a comment..." 
+                               required
+                               style="flex: 1; padding: 12px; border: 1px solid #dbdbdb; border-radius: 8px; font-size: 14px;">
+                        <button type="submit" 
+                                class="btn btn-primary" 
+                                style="padding: 12px 20px; white-space: nowrap;">
+                            Post Comment
+                        </button>
+                    </div>
+                    <small style="font-size: 12px; color: #8e8e8e; margin-top: 4px; display: block;">
+                        Your comment will be analyzed for sentiment and may affect your reputation score.
+                    </small>
+                </form>
+            {% else %}
+                <div style="text-align: center; padding: 20px; background: #f8f9fa; border-radius: 8px; margin-top: 16px;">
+                    <p style="color: #8e8e8e; margin-bottom: 12px;">Join the conversation!</p>
+                    <a href="{{ url_for('login') }}" class="btn btn-primary" style="margin-right: 8px;">Log In</a>
+                    <a href="{{ url_for('signup') }}" class="btn btn-secondary">Sign Up</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div style="text-align: center; margin-top: 20px;">
+        <a href="{{ url_for('feed') }}" class="btn btn-secondary">← Back to Feed</a>
+    </div>
+</div>
+{% endblock %}
